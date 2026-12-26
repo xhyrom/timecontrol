@@ -47,6 +47,8 @@ git switch 1.21.11
 
 Use JDK 21 for branches up to 1.21.11 and JDK 25 for 26.x branches. The built jar is written to `build/libs/`.
 
+See the [end-to-end test](e2e/README.md) to run a real headless client.
+
 ## License
 
 This project is licensed under the [Apache License 2.0](LICENSE).
