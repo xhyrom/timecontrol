@@ -1,6 +1,6 @@
 package dev.xhyrom.timecontrol.accessor;
 
-public interface ServerItemCooldownManagerAccessor {
+public interface ServerItemCooldownsAccessor {
     long getTimeManipulationTime();
 
     void setTimeManipulationTime(long var1);
