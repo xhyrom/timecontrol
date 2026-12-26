@@ -2,16 +2,15 @@ package dev.xhyrom.timecontrol.mixin;
 
 import dev.xhyrom.timecontrol.TimeControlMod;
 import dev.xhyrom.timecontrol.accessor.MinecraftServerAccessor;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.PlayerManager;
-import net.minecraft.server.ServerTickManager;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.PlayerList;
 import net.minecraft.util.Util;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.injection.*;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.UUID;
@@ -20,10 +19,7 @@ import java.util.function.BooleanSupplier;
 @Mixin(value = MinecraftServer.class)
 public abstract class MinecraftServerMixin implements MinecraftServerAccessor {
     @Shadow
-    private PlayerManager playerManager;
-
-    @Shadow
-    public abstract ServerTickManager getTickManager();
+    private PlayerList playerList;
 
     @Unique
     private double timeRate = 1.0;
@@ -38,16 +34,16 @@ public abstract class MinecraftServerMixin implements MinecraftServerAccessor {
     @Override
     public void setTimeRate(double timeRate) {
         this.timeRate = timeRate;
-        this.getTickManager().setTickRate((float) timeRate * 20.0F);
+        ((MinecraftServer)(Object)this).tickRateManager().setTickRate((float) timeRate * 20.0F);
         this.sendTimeStatus();
     }
 
     @Override
-    public ServerPlayerEntity getTimeStopper() {
+    public ServerPlayer getTimeStopper() {
         if (this.timeStopperId == Util.NIL_UUID) {
             return null;
         }
-        ServerPlayerEntity timeStopper = this.playerManager.getPlayer(this.timeStopperId);
+        ServerPlayer timeStopper = this.playerList.getPlayer(this.timeStopperId);
         if (timeStopper == null) {
             this.timeStopperId = Util.NIL_UUID;
         }
@@ -55,24 +51,24 @@ public abstract class MinecraftServerMixin implements MinecraftServerAccessor {
     }
 
     @Override
-    public void setTimeStopper(ServerPlayerEntity timeStopper) {
-        this.timeStopperId = timeStopper == null ? Util.NIL_UUID : timeStopper.getUuid();
+    public void setTimeStopper(ServerPlayer timeStopper) {
+        this.timeStopperId = timeStopper == null ? Util.NIL_UUID : timeStopper.getUUID();
         this.sendTimeStatus();
     }
 
     @Override
-    public void sendTimeStatus(ServerPlayerEntity serverPlayerEntity) {
-        serverPlayerEntity.networkHandler.sendPacket(TimeControlMod.createTimeStatusPacket(this.getTimeRate(), this.getTimeStopper()));
+    public void sendTimeStatus(ServerPlayer serverPlayerEntity) {
+        serverPlayerEntity.connection.send(TimeControlMod.createTimeStatusPacket(this.getTimeRate(), this.getTimeStopper()));
     }
 
     private void sendTimeStatus() {
-        this.playerManager.sendToAll(TimeControlMod.createTimeStatusPacket(this.getTimeRate(), this.getTimeStopper()));
+        this.playerList.broadcastAll(TimeControlMod.createTimeStatusPacket(this.getTimeRate(), this.getTimeStopper()));
     }
 
-    @Inject(method = {"tick"}, at = @At("HEAD"))
+    @Inject(method = {"tickServer"}, at = @At("HEAD"))
     private void onTick(BooleanSupplier shouldKeepTicking, CallbackInfo ci) {
-        ServerPlayerEntity timeStopper = this.getTimeStopper();
-        if (timeStopper != null && timeStopper.isDisconnected()) {
+        ServerPlayer timeStopper = this.getTimeStopper();
+        if (timeStopper != null && timeStopper.hasDisconnected()) {
             this.setTimeStopper(null);
         }
     }

@@ -1,13 +1,12 @@
 package dev.xhyrom.timecontrol.mixin;
 
-import dev.xhyrom.timecontrol.accessor.ServerItemCooldownManagerAccessor;
-import net.minecraft.server.network.ServerItemCooldownManager;
+import dev.xhyrom.timecontrol.accessor.ServerItemCooldownsAccessor;
+import net.minecraft.world.item.ServerItemCooldowns;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
-@Mixin(value={ServerItemCooldownManager.class})
-public abstract class ServerItemCooldownManagerMixin
-        implements ServerItemCooldownManagerAccessor {
+@Mixin(value = ServerItemCooldowns.class)
+public abstract class ServerItemCooldownsMixin implements ServerItemCooldownsAccessor {
     @Unique
     private long timeManipulationTime;
 
