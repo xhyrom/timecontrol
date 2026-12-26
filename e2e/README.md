@@ -2,8 +2,10 @@
 
 HeadlessMC runs a real Minecraft client with an offline account on a private Xvfb
 display. The test creates a creative world with commands enabled, checks the
-`/timecontrol` commands and their boundaries, gives the Time Accelerator and Time
-Stopper, uses them, and checks the command feedback and held-item overlay.
+`/timecontrol` commands and their boundaries, gives the Time Accelerator, Time
+Decelerator and Time Stopper, uses them, and checks the command feedback and
+held-item overlay. It also checks that game time runs faster at 800%, freezes
+while stopped, and resumes afterwards.
 
 On Linux, install Python 3 (standard library only), Xvfb, xdotool, ImageMagick,
 Mesa software rendering with EGL (used by Minecraft 26.3+) and x11-xserver-utils. Use Java 25 for HeadlessMC and
