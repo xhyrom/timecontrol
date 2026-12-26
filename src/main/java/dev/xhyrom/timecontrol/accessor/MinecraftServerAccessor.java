@@ -1,15 +1,15 @@
 package dev.xhyrom.timecontrol.accessor;
 
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.level.ServerPlayer;
 
 public interface MinecraftServerAccessor {
     double getTimeRate();
 
     void setTimeRate(double var1);
 
-    ServerPlayerEntity getTimeStopper();
+    ServerPlayer getTimeStopper();
 
-    void setTimeStopper(ServerPlayerEntity var1);
+    void setTimeStopper(ServerPlayer var1);
 
-    void sendTimeStatus(ServerPlayerEntity var1);
+    void sendTimeStatus(ServerPlayer var1);
 }
