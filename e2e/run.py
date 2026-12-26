@@ -84,6 +84,36 @@ class Host:
         self.screen.shot("missing-log")
         raise AssertionError(f"{text!r} did not appear in the game log within {timeout}s")
 
+    def wait_log_regex(self, pattern, start=0, timeout=15):
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            if self.game.process.poll() is not None:
+                raise AssertionError(f"game exited with {self.game.process.returncode} waiting for {pattern!r}")
+            match = re.search(pattern, self.game.log()[start:])
+            if match:
+                return match
+            time.sleep(0.2)
+        self.screen.shot("missing-log")
+        raise AssertionError(f"{pattern!r} did not appear in the game log within {timeout}s")
+
+    def gametime(self):
+        screen = self.screen
+        if screen.find("Friends List"):
+            screen.key("Escape")
+        before = len(self.game.log())
+        screen.key("slash")
+        time.sleep(1.0)
+        screen._xdotool("type", "--clearmodifiers", "--delay", 35, "time query gametime")
+        time.sleep(0.2)
+        screen.key("Return")
+        match = self.wait_log_regex(r"\[CHAT\] The game time is (\d+) tick\(s\)", before)
+        return int(match.group(1))
+
+    def time_advance(self, seconds=2):
+        before = self.gametime()
+        time.sleep(seconds)
+        return self.gametime() - before
+
     def use_held_item(self):
         screen = self.screen
         screen.focus()
@@ -117,6 +147,13 @@ def scenario(host, screen):
     host.command("timecontrol set 0.03125", "Time rate is now 3.125%")
     host.command("timecontrol set 8", "Time rate is now 800%")
     host.command("timecontrol set 1", "Time rate is now 100%")
+    normal_advance = host.time_advance()
+    host.command("timecontrol set 8", "Time rate is now 800%")
+    fast_advance = host.time_advance()
+    if fast_advance <= normal_advance * 2:
+        raise AssertionError(f"800% advanced {fast_advance} ticks, 100% advanced {normal_advance} ticks")
+    print(f"  ok  time runs faster: {normal_advance} ticks at 100%, {fast_advance} ticks at 800%", flush=True)
+    host.command("timecontrol set 1", "Time rate is now 100%")
     screen.shot("commands")
 
     print("The Time Stopper command and overlay work", flush=True)
@@ -142,6 +179,29 @@ def scenario(host, screen):
     host.use_held_item()
     screen.wait("Time rate: 150% (stopped)", timeout=15)
     print("  ok  using the stopper stops time again", flush=True)
+    frozen = host.time_advance()
+    check("game time is frozen while stopped", frozen, 0)
+    host.use_held_item()
+    host.wait_absent("Time rate: 150% (stopped)")
+    screen.wait("Time rate: 150%", timeout=15)
+    resumed = host.time_advance()
+    if resumed <= 0:
+        raise AssertionError("game time did not advance after resuming")
+    print(f"  ok  game time advances after resuming ({resumed} ticks)", flush=True)
+
+    host.command("give @s timecontrol:decelerator")
+    screen.key("3")
+    screen.wait("Time rate: 150%", timeout=15)
+    host.use_held_item()
+    screen.wait("Time rate: 100%", timeout=15)
+    print("  ok  using the decelerator changes the time rate", flush=True)
+    host.use_held_item()
+    screen.wait("Time rate: 50%", timeout=15)
+    host.command("timecontrol set 1", "Time rate is now 100%")
+    screen.key("2")
+    screen.wait("Time rate: 100%", timeout=15)
+    host.use_held_item()
+    screen.wait("Time rate: 100% (stopped)", timeout=15)
     screen.shot("items")
 
     print("The stopped state follows further rate changes", flush=True)
