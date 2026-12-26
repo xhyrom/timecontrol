@@ -1,6 +1,7 @@
 plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 	id 'maven-publish'
+	id 'me.modmuss50.mod-publish-plugin' version '0.8.4'
 }
 
 version = project.mod_version + "+" + project.minecraft_version
@@ -57,6 +58,23 @@ java {
 jar {
 	from("LICENSE") {
 		rename { "${it}_${base.archivesName.get()}"}
+	}
+}
+
+publishMods {
+	file = jar.archiveFile
+	changelog = "Added support for 26.2\n\nReport bugs at https://github.com/xhyrom/timecontrol/issues"
+	type = STABLE
+	version = project.mod_version + "+" + project.minecraft_version
+	displayName = "Time Controller ${project.mod_version}+${project.minecraft_version}"
+	modLoaders.add("fabric")
+	modLoaders.add("quilt")
+
+	modrinth {
+		projectId = "HT32RjB5"
+		accessToken = providers.gradleProperty("modrinth.token").orElse(providers.environmentVariable("MODRINTH_TOKEN"))
+		minecraftVersions.addAll("26.2")
+		requires("fabric-api")
 	}
 }
 
