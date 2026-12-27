@@ -76,6 +76,16 @@ publishMods {
 		minecraftVersions.addAll("26.2")
 		requires("fabric-api")
 	}
+
+	curseforge {
+		projectId = "1302700"
+		projectSlug = "time-controller"
+		accessToken = providers.gradleProperty("curseforge.token").orElse(providers.environmentVariable("CURSEFORGE_TOKEN"))
+		minecraftVersions.addAll("26.2")
+		clientRequired.set(true)
+		serverRequired.set(true)
+		requires("fabric-api")
+	}
 }
 
 // configure the maven publication
